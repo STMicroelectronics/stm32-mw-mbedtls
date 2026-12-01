@@ -20,6 +20,11 @@
   @Note Mbed-TLS release
    For additional information on the Mbed-TLS release, consult the changelog file.
 
+### 11-November-2026 ###
+========================
+    + Add MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH to support TLS 1.3 external
+      PSKs with SHA-384, retaining SHA-256 as the default.
+
 ### 30-April-2026 ###
 ========================
    +Move to Mbed-TLS V3.6.6

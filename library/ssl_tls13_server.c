@@ -609,7 +609,7 @@ static int ssl_tls13_parse_pre_shared_key_ext(
         switch (psk->type) {
             case MBEDTLS_SSL_TLS1_3_PSK_EXTERNAL:
                 psk_ciphersuite_id = 0;
-                psk_hash_alg = PSA_ALG_SHA_256;
+                psk_hash_alg = mbedtls_ssl_tls13_get_external_psk_hash_alg();
                 allowed_key_exchange_modes =
                     MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_ALL;
                 break;

@@ -22,6 +22,29 @@
 #define TEST_EARLY_DATA_NO_INITIAL_ALPN 6
 #define TEST_EARLY_DATA_NO_LATER_ALPN 7
 
+#if defined(MBEDTLS_SSL_PROTO_TLS1_3) && defined(MBEDTLS_SSL_CLI_C) && \
+    defined(MBEDTLS_SSL_SRV_C) && \
+    defined(MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_ENABLED) && \
+    defined(MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_EPHEMERAL_ENABLED) && \
+    defined(MBEDTLS_SSL_HANDSHAKE_WITH_CERT_ENABLED) && \
+    defined(MBEDTLS_MD_CAN_SHA256) && defined(MBEDTLS_ECP_HAVE_SECP256R1) && \
+    defined(MBEDTLS_ECP_HAVE_SECP384R1) && defined(MBEDTLS_PK_CAN_ECDSA_SIGN) && \
+    defined(MBEDTLS_PK_CAN_ECDSA_VERIFY)
+static int tls13_external_psk_callback(void *p_psk, mbedtls_ssl_context *ssl,
+                                     const unsigned char *identity,
+                                     size_t identity_len)
+{
+    const data_t *psk = p_psk;
+    const unsigned char expected_identity[] = "external_psk";
+
+    if (identity_len != sizeof(expected_identity) - 1 ||
+        memcmp(identity, expected_identity, identity_len) != 0) {
+        return -1;
+    }
+    return mbedtls_ssl_set_hs_psk(ssl, psk->x, psk->len);
+}
+#endif
+
 #if (!defined(MBEDTLS_SSL_PROTO_TLS1_2)) && \
     defined(MBEDTLS_SSL_EARLY_DATA) && defined(MBEDTLS_SSL_CLI_C) && \
     defined(MBEDTLS_SSL_SRV_C) && defined(MBEDTLS_DEBUG_C) && \
@@ -2987,6 +3010,70 @@ void handshake_psk_cipher(char *cipher, int pk_alg, data_t *psk_str, int dtls)
 
 exit:
     mbedtls_test_free_handshake_options(&options);
+}
+/* END_CASE */
+
+/* The endpoint helpers require certificates even for PSK handshakes. */
+/* BEGIN_CASE depends_on:MBEDTLS_SSL_PROTO_TLS1_3:MBEDTLS_SSL_CLI_C:MBEDTLS_SSL_SRV_C:MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_ENABLED:MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_EPHEMERAL_ENABLED:MBEDTLS_SSL_HANDSHAKE_WITH_CERT_ENABLED:MBEDTLS_MD_CAN_SHA256:MBEDTLS_ECP_HAVE_SECP256R1:MBEDTLS_ECP_HAVE_SECP384R1:MBEDTLS_PK_CAN_ECDSA_SIGN:MBEDTLS_PK_CAN_ECDSA_VERIFY */
+void tls13_handshake_external_psk(int ciphersuite, int ciphersuite_hash,
+                                 int kex_mode, int use_callback)
+{
+    mbedtls_test_ssl_endpoint client, server;
+    memset(&client, 0, sizeof(client));
+    memset(&server, 0, sizeof(server));
+    mbedtls_test_handshake_test_options options;
+    mbedtls_test_init_handshake_options(&options);
+    int ciphersuites[] = { ciphersuite, 0 };
+    unsigned char psk_bytes[32] = { 0x42 };
+    data_t psk = { psk_bytes, sizeof(psk_bytes) };
+    const unsigned char identity[] = "external_psk";
+    int expected_result =
+        ciphersuite_hash == MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH ?
+        0 : MBEDTLS_ERR_SSL_HANDSHAKE_FAILURE;
+
+    options.pk_alg = MBEDTLS_PK_ECDSA;
+    options.client_min_version = MBEDTLS_SSL_VERSION_TLS1_3;
+    options.client_max_version = MBEDTLS_SSL_VERSION_TLS1_3;
+    options.server_min_version = MBEDTLS_SSL_VERSION_TLS1_3;
+    options.server_max_version = MBEDTLS_SSL_VERSION_TLS1_3;
+
+    MD_OR_USE_PSA_INIT();
+    TEST_EQUAL(mbedtls_test_ssl_endpoint_init(&client, MBEDTLS_SSL_IS_CLIENT,
+                                            &options, NULL, NULL, NULL), 0);
+    TEST_EQUAL(mbedtls_test_ssl_endpoint_init(&server, MBEDTLS_SSL_IS_SERVER,
+                                            &options, NULL, NULL, NULL), 0);
+    mbedtls_ssl_conf_ciphersuites(&client.conf, ciphersuites);
+    mbedtls_ssl_conf_ciphersuites(&server.conf, ciphersuites);
+    mbedtls_ssl_conf_tls13_key_exchange_modes(&client.conf, kex_mode);
+    mbedtls_ssl_conf_tls13_key_exchange_modes(&server.conf, kex_mode);
+    TEST_EQUAL(mbedtls_ssl_conf_psk(&client.conf, psk.x, psk.len,
+                                  identity, sizeof(identity) - 1), 0);
+    if (use_callback) {
+        mbedtls_ssl_conf_psk_cb(&server.conf, tls13_external_psk_callback, &psk);
+    } else {
+        TEST_EQUAL(mbedtls_ssl_conf_psk(&server.conf, psk.x, psk.len,
+                                      identity, sizeof(identity) - 1), 0);
+    }
+    TEST_EQUAL(mbedtls_test_mock_socket_connect(&client.socket, &server.socket,
+                                              1024), 0);
+    TEST_EQUAL(mbedtls_test_move_handshake_to_state(&client.ssl, &server.ssl,
+                                                  MBEDTLS_SSL_HANDSHAKE_OVER),
+               expected_result);
+    if (expected_result != 0) {
+        goto exit;
+    }
+    TEST_EQUAL(mbedtls_test_move_handshake_to_state(&server.ssl, &client.ssl,
+                                                  MBEDTLS_SSL_HANDSHAKE_OVER), 0);
+    TEST_EQUAL(client.ssl.session->ciphersuite, ciphersuite);
+    TEST_EQUAL(server.ssl.session->ciphersuite, ciphersuite);
+    TEST_EQUAL(mbedtls_test_ssl_exchange_data(&client.ssl, 100, 1,
+                                            &server.ssl, 100, 1), 0);
+
+exit:
+    mbedtls_test_ssl_endpoint_free(&client, NULL);
+    mbedtls_test_ssl_endpoint_free(&server, NULL);
+    mbedtls_test_free_handshake_options(&options);
+    MD_OR_USE_PSA_DONE();
 }
 /* END_CASE */
 

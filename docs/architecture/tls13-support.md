@@ -134,6 +134,15 @@ Support description
 
 - TLS 1.3 specific build options:
 
+  - MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH selects the hash associated with all
+    externally provisioned PSKs in a build. Its values are 256 for SHA-256
+    (the default) and 384 for SHA-384. The peer must associate the PSK with the
+    same hash, and a cipher suite using that hash must be enabled. For example,
+    set this option to 384 to use external PSKs with TLS_AES_256_GCM_SHA384.
+    Enable the selected hash in the cryptographic configuration as well.
+    This option also applies to external PSKs selected by the server's PSK
+    callback. Session-ticket PSKs retain the hash of their original cipher suite.
+
   - MBEDTLS_SSL_TLS1_3_COMPATIBILITY_MODE enables the support for middlebox
     compatibility mode as defined in section D.4 of RFC 8446.
 

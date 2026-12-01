@@ -751,7 +751,7 @@ static int ssl_tls13_psk_get_identity(mbedtls_ssl_context *ssl,
         return -1;
     }
 
-    *hash_alg = PSA_ALG_SHA_256;
+    *hash_alg = mbedtls_ssl_tls13_get_external_psk_hash_alg();
     *identity = ssl->conf->psk_identity;
     *identity_len = ssl->conf->psk_identity_len;
     return 0;
@@ -768,7 +768,7 @@ static int ssl_tls13_psk_get_psk(mbedtls_ssl_context *ssl,
         return -1;
     }
 
-    *hash_alg = PSA_ALG_SHA_256;
+    *hash_alg = mbedtls_ssl_tls13_get_external_psk_hash_alg();
     *psk = ssl->conf->psk;
     *psk_len = ssl->conf->psk_len;
     return 0;
