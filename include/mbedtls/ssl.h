@@ -3752,6 +3752,10 @@ int mbedtls_ssl_conf_own_cert(mbedtls_ssl_config *conf,
  * \note           A PSK set by \c mbedtls_ssl_set_hs_psk() in the PSK callback
  *                 takes precedence over a PSK configured by this function.
  *
+ * \note           In TLS 1.3, the hash associated with the external PSK is
+ *                 selected by #MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH and defaults
+ *                 to SHA-256. The peer must associate the PSK with the same hash.
+ *
  * \param conf     The SSL configuration to register the PSK with.
  * \param psk      The pointer to the pre-shared key to use.
  * \param psk_len  The length of the pre-shared key in bytes.
@@ -3892,6 +3896,10 @@ int mbedtls_ssl_set_hs_psk_opaque(mbedtls_ssl_context *ssl,
  *                 function, you don't need to set a PSK using
  *                 \c mbedtls_ssl_conf_psk() or
  *                 \c mbedtls_ssl_conf_psk_opaque()).
+ *
+ * \note           In TLS 1.3, all external PSKs selected by this callback use
+ *                 the hash selected by #MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH,
+ *                 which defaults to SHA-256.
  *
  * \param conf     The SSL configuration to register the callback with.
  * \param f_psk    The callback for selecting and setting the PSK based

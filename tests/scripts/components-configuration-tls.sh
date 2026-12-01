@@ -676,6 +676,15 @@ component_test_tls12_only () {
     tests/compat.sh
 }
 
+component_test_tls13_external_psk_sha384 () {
+    msg "build: default config with SHA-384 external PSKs"
+    scripts/config.py set MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH 384
+    make
+
+    msg "test: SHA-384 external PSKs, main suites"
+    make test
+}
+
 component_test_tls13_only () {
     msg "build: default config without MBEDTLS_SSL_PROTO_TLS1_2"
     scripts/config.py set MBEDTLS_SSL_EARLY_DATA

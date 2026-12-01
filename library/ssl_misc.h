@@ -2888,6 +2888,16 @@ int mbedtls_ssl_check_dtls_clihlo_cookie(
 #endif
 
 #if defined(MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_SOME_PSK_ENABLED)
+/* The external PSK hash is fixed when the PSK is provisioned. */
+static inline psa_algorithm_t mbedtls_ssl_tls13_get_external_psk_hash_alg(void)
+{
+#if MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH == 384
+    return PSA_ALG_SHA_384;
+#else
+    return PSA_ALG_SHA_256;
+#endif
+}
+
 /**
  * \brief Given an SSL context and its associated configuration, write the TLS
  *        1.3 specific Pre-Shared key extension.

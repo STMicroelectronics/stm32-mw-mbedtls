@@ -4394,6 +4394,31 @@
 //#define MBEDTLS_SSL_MAX_EARLY_DATA_SIZE        1024
 
 /**
+ * \def MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH
+ *
+ * Hash associated with externally provisioned PSKs in TLS 1.3.
+ *
+ * The supported values are 256 for SHA-256 (the default) and 384 for SHA-384.
+ * The hash must be agreed with the peer when provisioning the PSK, as required
+ * by RFC 8446 section 4.2.11. It is not negotiated in the handshake.
+ *
+ * This setting applies to all external PSKs, including those selected by the
+ * server's PSK callback. It does not affect TLS 1.2 or session-ticket PSKs.
+ *
+ * Enable the selected hash in the cryptographic configuration. When using
+ * MBEDTLS_PSA_CRYPTO_CONFIG, enable PSA_WANT_ALG_SHA_256 or
+ * PSA_WANT_ALG_SHA_384 as appropriate. Otherwise, enable MBEDTLS_SHA256_C or
+ * MBEDTLS_SHA384_C as appropriate.
+ *
+ * Requires: MBEDTLS_SSL_PROTO_TLS1_3 and at least one of
+ *           MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_ENABLED or
+ *           MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_EPHEMERAL_ENABLED.
+ *
+ * Uncomment to override the default external PSK hash.
+ */
+//#define MBEDTLS_SSL_TLS1_3_EXTERNAL_PSK_HASH 256
+
+/**
  * \def MBEDTLS_SSL_TLS1_3_TICKET_AGE_TOLERANCE
  *
  * Maximum allowed ticket age difference in milliseconds tolerated between
